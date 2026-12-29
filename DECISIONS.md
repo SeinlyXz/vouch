@@ -4,7 +4,7 @@
 
 The local implementation session ran approximately 12:04–12:43 WIB on 29 December 2026. This estimate uses workspace timestamps and the local clock. The project scaffold and supplied files predated this session. There was no independent timer for the candidate's full assessment.
 
-The goal was to make unresolved work easy to find at shift change. The dashboard shows urgent actions first, separates carryovers from new work, and links each row to original evidence. The same Next.js endpoint serves the browser and ad hoc feeds. The demo dashboard selects Lumen. The API can read another imported hotel by ID.
+The goal was to make unresolved work easy to find at shift change. The dashboard shows urgent actions first, separates carryovers from new work, and links each row to original evidence. The public browser endpoint and protected API share the same reconciliation service. The dashboard exposes only the Lumen demo snapshot and the sources used by visible items. The API can read another imported hotel by ID.
 
 I chose a transactional SQLite snapshot per hotel so the dashboard can regenerate a handover without repeatedly sending guest notes to a model. The full-feed endpoint remains stateless so trial requests cannot overwrite that snapshot. A sync replaces all records for one hotel. This assumes complete feeds. Incremental imports would need a deletion policy and an audit trail.
 
@@ -36,7 +36,7 @@ These checks are heuristics. A paragraph may cover several issues, a model can o
 
 Codex helped most with generating counterexamples and turning them into repeatable tests. An early validator accepted “Shower fixed. Refund approved.” when the only evidence was “Room 101 reported a broken shower.” The fabricated statement had a real source index, which made this failure easy to miss.
 
-I ran `npm test` before correcting the implementation. Ten tests passed and four new tests failed. Commit `0edb29a` replaced unseen model descriptions with evidence and checked resolution language. Commit `005ace9` linked the shower repair without closing a separate window issue or another room's shower. Commit `d54657e` blocked invented topic labels from becoming dashboard titles. The final suite passed all 16 tests.
+I ran `npm test` before correcting the implementation. Ten tests passed and four new tests failed. Commit `0edb29a` replaced unseen model descriptions with evidence and checked resolution language. Commit `005ace9` linked the shower repair without closing a separate window issue or another room's shower. Commit `d54657e` blocked invented topic labels from becoming dashboard titles. The initial suite passed all 16 tests. Live testing exposed a Chinese repair classification and a room prefix mismatch. Commit `02a4188` fixed both. The suite now passes 18 tests.
 
 The local container build ran the production build and tests. An HTTP smoke test returned 401 without a token, 14 items for 29 May and 18 for 30 May with the token. The SQLite tests compare both stored responses with full-feed generation. Decision logs record grouping, evidence IDs, flagged IDs, priority reasons, generation mode and duration. The full guest descriptions are excluded from those logs.
 

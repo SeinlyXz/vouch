@@ -20,13 +20,15 @@ Use Node.js 22.13+ with built-in SQLite. From the project root, run the followin
 ```sh
 npm install
 npm run db:sync
-npm run auth:token
 npm run dev
 ```
 
-Open http://localhost:3000 and paste the token into the access form. The dashboard
-uses the latest available morning for `lumen-sg`. It keeps the token in memory
-until sign-out or refresh. The sample requires no model credentials.
+Open http://localhost:3000 directly. The dashboard is public. Its read-only
+`GET /api/dashboard` endpoint accepts only an optional `morningDate` and
+returns the Lumen demo hotel's items, warnings and referenced source text.
+It cannot select other hotels, import events or invoke the LLM. Keep private
+records out of the public demo snapshot. The separate `POST /handover`
+endpoint requires a bearer token.
 
 **Demo access only.** The shared JWT in `services/auth/demo.ts` expires on
 1 January 2030 UTC. Anyone with the source can use it for every hotel.
@@ -115,8 +117,7 @@ curl -fsS http://localhost:3000/handover -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' -d '{"hotelId":"lumen-sg","morningDate":"2026-05-29"}'
 ```
 
-For browser access, run `docker exec lumen-review npm run --silent auth:token`
-and paste the output at http://localhost:3000. Stop with `docker stop lumen-review`.
+Open http://localhost:3000 without credentials. Stop with `docker stop lumen-review`.
 Use `docker exec lumen-review npm run db:sync` to deliberately refresh the sample.
 To enable unseen prose, supply the model environment variables at container
 startup. Keep secrets outside the image.

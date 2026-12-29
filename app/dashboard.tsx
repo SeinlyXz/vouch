@@ -141,65 +141,39 @@ function Board({ report }: { report: Report }) {
   </>;
 }
 
-async function fetchReport(token: string, morningDate?: string, signal?: AbortSignal): Promise<StoredReport> {
-  const response = await fetch("/handover", {
-    method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ hotelId: "lumen-sg", morningDate }), signal,
-  });
-  if (response.status === 401) throw new Error("Invalid or expired access token.");
-  if (!response.ok) throw new Error("Couldn’t load the handover. Check the hotel import and retry.");
-  return response.json();
-}
-
 export default function Dashboard() {
-  const [session, setSession] = useState<{ token: string; report: StoredReport }>();
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  if (session) return <Shift {...session} signOut={() => setSession(undefined)} />;
-  return <main className="login">
-    <form onSubmit={async e => {
-      e.preventDefault();
-      const token = String(new FormData(e.currentTarget).get("token")).trim();
-      setBusy(true);
-      setError("");
-      try {
-        setSession({ token, report: await fetchReport(token) });
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Connection failed. Please retry.");
-      } finally {
-        setBusy(false);
-      }
-    }}>
-      <div className="brand"><i aria-hidden="true"/>Front desk</div>
-      <h1>Shift handover</h1>
-      <label htmlFor="token">Access token</label>
-      <input id="token" type="password" name="token" autoComplete="off" required />
-      {error && <p role="alert">{error}</p>}
-      <button disabled={busy}>{busy ? "Loading…" : "Open handover"}</button>
-    </form>
-  </main>;
-}
-
-function Shift({ token, report, signOut }: {
-  token: string; report: StoredReport; signOut: () => void;
-}) {
-  const [date, setDate] = useState(report.morningDate);
+  const [requested, setRequested] = useState<string>();
   const [attempt, setAttempt] = useState(0);
-  const [result, setResult] = useState<Report | "error" | undefined>(report);
+  const [report, setReport] = useState<StoredReport>();
+  const [status, setStatus] = useState<"loading" | "error" | "ready">("loading");
+
   useEffect(() => {
-    if (!attempt) return;
     const controller = new AbortController();
-    fetchReport(token, date, controller.signal).then(data => {
-      if (!controller.signal.aborted) setResult(data);
-    }).catch(() => {
-      if (!controller.signal.aborted) setResult("error");
-    });
+    const query = requested ? `?morningDate=${encodeURIComponent(requested)}` : "";
+    fetch(`/api/dashboard${query}`, { signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) throw new Error("Could not load handover");
+        const data: StoredReport = await response.json();
+        if (!controller.signal.aborted) {
+          setReport(data);
+          setStatus("ready");
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setStatus("error");
+      });
     return () => controller.abort();
-  }, [date, attempt, token]);
+  }, [requested, attempt]);
+
+  const notice = status === "error" ? <div className="notice" role="alert">Couldn’t load the handover.
+    <button className="outline" onClick={() => { setStatus("loading"); setAttempt(a => a+1); }}>Retry</button>
+  </div> : <div role="status" className="notice">Loading handover…</div>;
+
+  if (!report) return <main>{notice}</main>;
+  const date = requested ?? report.morningDate;
 
   function change(next: string) {
-    if (next && date !== next) { setResult(undefined); setDate(next); setAttempt(a => a+1); }
+    if (next && date !== next) { setStatus("loading"); setRequested(next); }
   }
 
   return <>
@@ -207,10 +181,9 @@ function Shift({ token, report, signOut }: {
       <div className="brand"><i aria-hidden="true"/>{report.hotel.name}</div>
       <div className="controls">
         <span className="zone"><Icon name="clock" size={16}/> Hotel time · UTC{report.hotel.timezone}</span>
-        <button className="outline" disabled={!result || result === "error"} onClick={() => window.print()}>
+        <button className="outline" disabled={status !== "ready"} onClick={() => window.print()}>
           <Icon name="print" size={17}/> Print
         </button>
-        <button className="outline" onClick={signOut}>Sign out</button>
       </div>
     </header>
     <main>
@@ -227,10 +200,7 @@ function Shift({ token, report, signOut }: {
           <button disabled={date >= "9999-12-30"} aria-label="Next morning" onClick={() => change(shiftDate(date,1))}><Icon name="right"/></button>
         </div>
       </div>
-      {!result ? <div role="status" className="notice">Loading handover…</div>
-        : result === "error" ? <div className="notice" role="alert">Couldn’t load the handover.
-          <button className="outline" onClick={() => { setResult(undefined); setAttempt(a => a+1); }}>Retry</button>
-        </div> : <Board report={result}/>}
+      {status === "ready" ? <Board report={report}/> : notice}
     </main>
   </>;
 }

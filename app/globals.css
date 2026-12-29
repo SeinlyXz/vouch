@@ -134,15 +134,3 @@ code { font-size:13px; color:#555 }
  nav button { justify-content:space-between; padding:8px 6px; margin:0 }
  .room { grid-column:1; white-space:nowrap }
 }
-
-.login { min-height:100dvh; display:grid; place-items:center; background:#fafafa }
-.login form { width:min(100%,420px); padding:32px; background:white; border:1px solid var(--line); border-radius:14px; display:grid; gap:12px }
-.login h1 { margin:12px 0; font-size:32px }
-.login input,.login button { width:100%; min-width:0; padding:11px; border:1px solid #999; border-radius:8px }
-.login button { background:#171717; color:white }
-@media(max-width:460px) {
- header .brand { font-size:14px }
- header .controls { gap:5px }
- header .controls button:has(svg) { font-size:0; gap:0 }
- header .controls button { padding:0 7px }
-}

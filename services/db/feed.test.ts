@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { GET } from "../../app/api/dashboard/route";
 import { POST } from "../../app/handover/route";
 import feed from "../../data/events.json";
 import { demoToken } from "../auth/demo";
@@ -61,6 +62,16 @@ test("SQLite persists complete snapshots, isolates hotels and rolls back failed 
   assert.equal((await request({ hotelId, events: [] })).status, 400);
   const latest = await (await request({ hotelId })).json();
   assert.equal(latest.morningDate, "2026-05-30");
+  const dashboard = (query = "") => GET(new Request("http://localhost/api/dashboard" + query));
+  assert.equal(dashboard("?hotelId=second").status, 400);
+  assert.equal(dashboard("?morningDate=bad").status, 400);
+  const demo = await dashboard().json();
+  assert.deepEqual(demo.items, latest.items);
+  assert.equal(demo.hotel.id, hotelId);
+  assert.ok(!demo.sources.evt_0001);
+  const previousDay = await dashboard("?morningDate=2026-05-29").json();
+  assert.equal(previousDay.morningDate, "2026-05-29");
+  assert.ok(!previousDay.sources.evt_0019);
   for (const morningDate of ["2026-05-29", "2026-05-30"]) {
     const { hotel, ...stored } = await (await request({ hotelId, morningDate })).json();
     assert.deepEqual(hotel, input.hotel);
