@@ -97,3 +97,21 @@ test("a contradictory resolution stays open and carries a warning", async () => 
   assert.equal(result.items[0]?.state, "still_open");
   assert.ok(result.warnings.some(w => w.includes("bad")));
 });
+
+test("decision logs identify evidence and grouping without guest text", async () => {
+  const lines: string[] = [];
+  const log = console.info;
+  try {
+    console.info = line => lines.push(line);
+    await generate({ ...feed, proseText, morningDate: "2026-05-30" });
+  } finally {
+    console.info = log;
+  }
+  const entry = JSON.parse(lines[0]);
+  assert.equal(entry.mode, "saved");
+  assert.equal(entry.hotel, feed.hotel.id);
+  assert.ok(entry.durationMs >= 0);
+  assert.ok(lines[0].includes("covered_rooms"));
+  assert.ok(lines[0].includes("evt_0019"));
+  assert.doesNotMatch(lines[0], /Jaydeep|goodwill credit|Bearer/);
+});

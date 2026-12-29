@@ -55,12 +55,12 @@ function passportRooms(e: Entry) {
   return list ? list[1].split(/\s*,\s*/) : [];
 }
 
-function priority(e: Entry, key: string): Priority {
-  if (e.status === "resolved") return "fyi";
+function priority(e: Entry, key: string): [Priority, string] {
+  if (e.status === "resolved") return ["fyi", "confirmed_resolution"];
   if (["passports", "deposit", "safe", "damage_report", "occupancy_discrepancy",
-    "early_checkout_request"].includes(key) || key.startsWith("leak:")) return "act";
-  if (e.type !== "guest_message" && /urgent|immediately|before checkout/i.test(e.description)) return "act";
-  return "pending";
+    "early_checkout_request"].includes(key) || key.startsWith("leak:")) return ["act", "priority_topic"];
+  if (e.type !== "guest_message" && /urgent|immediately|before checkout/i.test(e.description)) return ["act", "urgency_language"];
+  return ["pending", "open_follow_up"];
 }
 
 function summarize(e: Entry, key: string, date: string, warnings: Set<string>) {
@@ -89,7 +89,11 @@ function summarize(e: Entry, key: string, date: string, warnings: Set<string>) {
   return `${room}${action}[${date}] ${e.description}`;
 }
 
-export function reconcile(input: HandoverInput, prose: ProseEvent[]) {
+export type Decision = Pick<Item, "state" | "priority" | "refs" | "topic"> & {
+  grouping: string; reason: string; flagged: string[];
+};
+
+export function reconcile(input: HandoverInput, prose: ProseEvent[], trace?: (item: Decision) => void) {
   const { morningDate, hotel, events } = input;
   const cutoff = Date.parse(`${morningDate}T07:00:00${hotel.timezone}`);
   const start = cutoff - 8 * 3600000;
@@ -158,7 +162,14 @@ export function reconcile(input: HandoverInput, prose: ProseEvent[]) {
       if (context) refs.unshift(...context.filter(e => e.time <= latest.time).map(e => e.id));
     }
     const text = summarize(latest, key, date, warnings);
-    items.push({ room: latest.room, topic: key.includes(":") ? latest.type : key, date, text, state, priority: priority(latest, key), refs });
+    const [level, reason] = priority(latest, key);
+    const topicName = key.includes(":") ? latest.type : key;
+    const grouping = history.length === 1 ? "single_event"
+      : key === "passports" ? "covered_rooms"
+      : key.startsWith("single:") ? "shared_repair_subject" : "same_topic_and_location";
+    trace?.({ topic: topicName, refs, priority: level, state, grouping, reason,
+      flagged: refs.filter(id => [...warnings].some(w => w.startsWith(id + " "))) });
+    items.push({ room: latest.room, topic: topicName, date, text, state, priority: level, refs });
   }
   if (!entries.length) warnings.add("No input received; verify the feed.");
   else if (!threads.size) warnings.add("No entries at or before the requested cutoff. Verify the feed.");
