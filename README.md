@@ -12,3 +12,89 @@ The sample inputs are:
 
 Send the deliverables listed in the brief to **hr@vouch-technologies.com**.
 If you received an invitation, follow any additional instructions in that email.
+
+## Run with Node.js
+
+Use Node.js 22.13+ with built-in SQLite. From the project root, run the following commands.
+
+```sh
+npm install
+npm run db:sync
+npm run auth:token
+npm run dev
+```
+
+Open http://localhost:3000 and paste the token into the access form. The dashboard
+uses the latest available morning for `lumen-sg`. It keeps the token in memory
+until sign-out or refresh. The sample requires no model credentials.
+
+**Demo access only.** The shared JWT in `services/auth/demo.ts` expires on
+1 January 2030 UTC. Anyone with the source can use it for every hotel.
+Replace this fixture with managed authentication before using real guest records.
+
+## SQLite
+
+The default database is `storage/handover.sqlite`. Set `HANDOVER_DB` in `.env`
+to select another path. The server and import command need the same persistent
+disk. The SQLite file contains guest records and must stay outside public assets.
+
+- `npm run db:migrate` applies pending numbered SQL files from `services/db/migrations` in filename order.
+- `npm run db:sync` migrates and imports `data/events.json` with `data/night-logs.md`, reusing the matching normalized JSON in `output/`.
+- `npm run db:sync -- path/to/events.json` imports a structured feed alone.
+- `npm run db:sync -- path/to/events.json path/to/log.md` includes a custom Markdown log. Changed prose or context can trigger an LLM request.
+
+Each sync replaces the complete snapshot for that hotel in one transaction.
+Missing records, including previous prose on a JSON-only sync, are removed.
+Other hotels remain unchanged. Failed imports preserve the previous snapshot.
+Run sync again after editing inputs or regenerating the normalized JSON.
+Reports are computed from the stored records when requested.
+
+## Tests and optional normalization
+
+Run `npm test` for the API, migration, sync and normalization tests.
+To regenerate the saved extraction, set `OPENAI_API_KEY` in `.env` and run
+`npm run normalize` or `bun run normalize`.
+
+The command sends the full Markdown log, hotel offset, event
+dates and event types to OpenAI using `gpt-4o-mini`. Use `OPENAI_BASE_URL`
+(including the API version) and `OPENAI_MODEL` for a compatible provider.
+
+The command replaces `output/night-logs.json` after successful validation.
+Both files in `data/` are read-only inputs. The checked-in sample was extracted
+in chat and passed through the normalizer. Each prose event uses the local
+shift ending date and a null timestamp. Source text comes directly from the
+referenced Markdown paragraph. Validation checks the format and source references.
+It cannot guarantee summary accuracy, date inference or complete coverage.
+
+## POST /handover
+
+Send the JWT as a bearer token. Missing or invalid tokens return 401.
+Omit `morningDate` to select the latest morning for a stored hotel.
+
+```sh
+TOKEN=$(npm run --silent auth:token)
+curl -sS http://localhost:3000/handover -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' -d '{"hotelId":"lumen-sg","morningDate":"2026-05-30"}'
+```
+
+The original full-feed request also works. It generates an ad hoc report without changing SQLite.
+
+```sh
+node -e 'const {hotel, events} = require("./data/events.json");
+const proseText = require("node:fs").readFileSync("data/night-logs.md", "utf8");
+console.log(JSON.stringify({hotel, events, proseText, morningDate: "2026-05-30"}))' |
+  curl -sS http://localhost:3000/handover -H "Authorization: Bearer $TOKEN" \
+    -H 'Content-Type: application/json' --data-binary @-
+```
+
+Use a local calendar date and a fixed hotel offset such as `+08:00`. The service
+includes events through 07:00 local time. It treats 23:00 the previous day as
+the shift start. Undated times in prose use the shift ending date for ordering.
+The response contains prioritized `items`, verbatim `sources` keyed by reference ID,
+`warnings`, and `morningDate`. Render source strings as plain text.
+
+The normalizer reuses the saved extraction when the hotel ID, offset, event
+dates and types, and trimmed prose match. Changed inputs with nonempty prose
+require the configured LLM. Issue matching uses room, type and topic rules.
+Unfamiliar wording can split related updates or group unrelated issues.
+Malformed requests return 400. Generation failures return 502.
