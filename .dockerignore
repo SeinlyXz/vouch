@@ -1,0 +1,11 @@
+*
+!package.json
+!bun.lock
+!tsconfig.json
+!next.config.ts
+!app/
+!services/
+!types/
+!public/
+!data/
+!output/
