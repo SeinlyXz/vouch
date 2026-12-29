@@ -54,3 +54,11 @@ test("rejects incorrect shift dates and partial room matches", async () => {
       async () => ({ events: [{ ...event, ...change }] })), /Invalid/);
   }
 });
+
+test("a model cannot use a generated topic as a factual dashboard title", async () => {
+  const [item] = await normalizeNightLogs(feed, "# Morning 2026-05-28\n\n" + text,
+    async () => ({ events: [{ ...event, type: "refund_approved" }] }));
+  assert.equal(item.type, "note");
+  assert.equal(item.status, "pending");
+  assert.ok(item.warnings.length);
+});

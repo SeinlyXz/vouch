@@ -1,4 +1,4 @@
-import { headingDate, instruction, verifyStatus } from "./evidence";
+import { headingDate, supportedType, verifyStatus } from "./evidence";
 import { extractWithLLM } from "./llm";
 import type { Hotel, HotelEvent } from "../../types/event";
 
@@ -60,12 +60,17 @@ export async function normalizeNightLogs(
     const expected = headingDate(paragraphs, Number(paragraph));
     if (expected && !morningDate.endsWith(expected)) throw new Error(`Invalid shift date for event ${index}`);
     const verified = verifyStatus(status, sourceText);
+    const category = reviewed ? type : supportedType(type, sourceText);
+    if (category !== type) {
+      verified.status = "pending";
+      verified.warnings.push("Confirm the event category and status against the original log.");
+    }
     if (!expected) verified.warnings.push("Check shift date against the original log.");
     if (/tomorrow|明天/i.test(sourceText)) verified.warnings.push("Confirm the exact date in the original log.");
     if (warnings.length) verified.warnings.push("Review this log for incomplete or conflicting details.");
     return {
       id: `prose_${index + 1}`, timestamp: null, morningDate, room, guest, sourceText,
-      type: instruction.test(sourceText) ? "guest_message" : type,
+      type: category,
       description: reviewed ? description : sourceText,
       status: reviewed ? status : verified.status,
       warnings: reviewed ? warnings : verified.warnings,

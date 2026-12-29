@@ -28,3 +28,28 @@ export function headingDate(paragraphs: string[], index: number) {
     return;
   }
 }
+
+// Only expose known operational categories. An arbitrary model label becomes
+// a visible dashboard title, so free-form labels must never reach that view.
+const topics = new Map<string, RegExp>([
+  ["maintenance", /maintenance|broken|repair|fix|leak|shower|aircon|safe|维修|保险箱|坏/i],
+  ["facilities", /facilit|corridor|leak|drip|走廊|漏水/i],
+  ["complaint", /complain|noise|wi-?fi|angry|投诉|噪音/i],
+  ["compliance", /immigration|passport|reporting|护照/i],
+  ["deposit_issue", /deposit|押金/i],
+  ["check_in_issue", /booking|check.in|入住|预订/i],
+  ["check_in", /check.in|arrival|入住/i],
+  ["early_checkout_request", /check.?out|departure|退房/i],
+  ["no_show", /no.show|did not arrive|未入住/i],
+  ["finance_note", /charge|fee|refund|payment|费用|退款/i],
+  ["damage_report", /damag|cracked|损坏/i],
+  ["occupancy_discrepancy", /in.house|occupancy|vacant|空房/i],
+  ["guest_message", /message|note|留言/i],
+  ["incident", /incident|unwell|ambulance|事故/i],
+  ["note", /./],
+]);
+
+export function supportedType(type: string, source: string) {
+  if (instruction.test(source)) return "guest_message";
+  return topics.get(type)?.test(source) ? type : "note";
+}
