@@ -9,8 +9,8 @@ export interface HotelEvent {
     id: string;
     timestamp: string;
     type: string;
-    room: string;
-    guest: string;
+    room: string | null;
+    guest: string | null;
     description: string;
     status: string;
 }

@@ -1,0 +1,37 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import feed from "../../data/events.json";
+import { normalizeNightLogs } from "./normalizer";
+
+const text = "208 房的保险箱打不开了。";
+const event = {
+  paragraph: 1, morningDate: "2026-05-28", type: "maintenance",
+  room: "208", guest: null, description: "Safe will not open.",
+  status: "unresolved", warnings: [],
+};
+
+test("attaches verbatim evidence and only sends date and type context from events", async () => {
+  const result = await normalizeNightLogs(feed, "# May 28\r\n\r\n" + text, async input => {
+    assert.ok(!input.includes("Tan Wei Ming"));
+    assert.ok(input.includes("2026-05-27"));
+    return { events: [{ ...event, sourceText: "invented" }] };
+  });
+  assert.equal(result[0].sourceText, text);
+  assert.equal(result[0].timestamp, null);
+  assert.equal(result[0].morningDate, "2026-05-28");
+});
+
+test("rejects invalid model fields and missing evidence", async () => {
+  for (const change of [
+    { paragraph: 2 }, { guest: "Jane" }, { room: "109" },
+    { morningDate: "2026-02-30" }, { status: "done" }, { warnings: [5] },
+  ]) {
+    await assert.rejects(normalizeNightLogs(feed, "Heading\n\n" + text,
+      async () => ({ events: [{ ...event, ...change }] })), /Invalid/);
+  }
+});
+
+test("distinguishes empty input from failed extraction", async () => {
+  assert.deepEqual(await normalizeNightLogs(feed, "  "), []);
+  await assert.rejects(normalizeNightLogs(feed, text, async () => ({ events: [] })), /No events/);
+});
