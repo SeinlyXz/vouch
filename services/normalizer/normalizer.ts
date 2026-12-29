@@ -1,3 +1,4 @@
+import { headingDate, instruction, verifyStatus } from "./evidence";
 import { extractWithLLM } from "./llm";
 import type { Hotel, HotelEvent } from "../../types/event";
 
@@ -19,13 +20,17 @@ function isDate(value: unknown): value is string {
 }
 
 function supported(value: unknown, source: string): value is string | null {
-  return value === null || (typeof value === "string" && !!value.trim() && source.includes(value));
+  if (value === null) return true;
+  if (typeof value !== "string" || !value.trim()) return false;
+  if (/^\d+$/.test(value)) return source.match(/\d+/g)?.includes(value) ?? false;
+  return source.includes(value);
 }
 
 export async function normalizeNightLogs(
   feed: { hotel: Pick<Hotel, "timezone">; events: HotelEvent[] },
   markdown: string,
   extract = extractWithLLM,
+  reviewed = false,
 ): Promise<ProseEvent[]> {
   if (!markdown.trim()) return [];
   const paragraphs = markdown.trim().split(/\r?\n\s*\r?\n/);
@@ -52,9 +57,18 @@ export async function normalizeNightLogs(
       || !Array.isArray(warnings) || !warnings.every(w => typeof w === "string")) {
       throw new Error(`Invalid or unsupported prose event ${index}`);
     }
+    const expected = headingDate(paragraphs, Number(paragraph));
+    if (expected && !morningDate.endsWith(expected)) throw new Error(`Invalid shift date for event ${index}`);
+    const verified = verifyStatus(status, sourceText);
+    if (!expected) verified.warnings.push("Check shift date against the original log.");
+    if (/tomorrow|明天/i.test(sourceText)) verified.warnings.push("Confirm the exact date in the original log.");
+    if (warnings.length) verified.warnings.push("Review this log for incomplete or conflicting details.");
     return {
-      id: `prose_${index + 1}`, timestamp: null, morningDate, type, room, guest,
-      description, status, sourceText, warnings,
+      id: `prose_${index + 1}`, timestamp: null, morningDate, room, guest, sourceText,
+      type: instruction.test(sourceText) ? "guest_message" : type,
+      description: reviewed ? description : sourceText,
+      status: reviewed ? status : verified.status,
+      warnings: reviewed ? warnings : verified.warnings,
     };
   });
 }

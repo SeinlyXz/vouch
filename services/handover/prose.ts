@@ -1,7 +1,12 @@
+import { createHash } from "node:crypto";
 import saved from "../../output/night-logs.json";
 import { sourceKey } from "../normalizer/cache";
 import { normalizeNightLogs } from "../normalizer/normalizer";
 import type { HandoverInput } from "./input";
+
+// Only the reviewed fixture may supply translated text. Regenerated caches use verbatim evidence.
+const reviewed = createHash("sha256").update(JSON.stringify(saved.events)).digest("hex")
+  === "293775cadcc5971774915830a3c95847ead9b29a8b55eee2800623bb8e40aa99";
 
 export function readProse(input: Omit<HandoverInput, "morningDate">) {
   const { hotel, events, proseText } = input;
@@ -14,5 +19,5 @@ export function readProse(input: Omit<HandoverInput, "morningDate">) {
     events: saved.events.map(event => ({
       ...event, paragraph: paragraphs.indexOf(event.sourceText),
     })),
-  }));
+  }), reviewed);
 }

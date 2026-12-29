@@ -35,3 +35,22 @@ test("distinguishes empty input from failed extraction", async () => {
   assert.deepEqual(await normalizeNightLogs(feed, "  "), []);
   await assert.rejects(normalizeNightLogs(feed, text, async () => ({ events: [] })), /No events/);
 });
+
+test("a fabricated repair, refund or warning cannot enter the handover", async () => {
+  const source = "Room 101 reported a broken shower.";
+  const [item] = await normalizeNightLogs(feed, "# Morning 2026-05-29\n\n" + source, async () => ({
+    events: [{ ...event, morningDate: "2026-05-29", room: "101", status: "resolved",
+      description: "Shower fixed. Refund approved.", warnings: ["Refund approved."] }],
+  }));
+  assert.equal(item.description, source);
+  assert.equal(item.status, "pending");
+  assert.doesNotMatch(JSON.stringify(item), /refund/i);
+  assert.ok(item.warnings.length);
+});
+
+test("rejects incorrect shift dates and partial room matches", async () => {
+  for (const change of [{ room: "20" }, { morningDate: "2026-05-29" }]) {
+    await assert.rejects(normalizeNightLogs(feed, "# Morning 2026-05-28\n\n" + text,
+      async () => ({ events: [{ ...event, ...change }] })), /Invalid/);
+  }
+});
