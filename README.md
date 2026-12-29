@@ -13,6 +13,26 @@ The sample inputs are:
 Send the deliverables listed in the brief to **hr@vouch-technologies.com**.
 If you received an invitation, follow any additional instructions in that email.
 
+## Review the deployment
+
+- [Public dashboard](https://vouch.theyve.my.id/) opens without a login.
+- [Handover API](https://vouch.theyve.my.id/handover) accepts authenticated POST requests.
+- [GitHub repository](https://github.com/SeinlyXz/vouch) requires collaborator access.
+
+Run this example from the repository root after installing dependencies. It reads
+the demo token locally and requests the stored snapshot. No model key is needed.
+
+```sh
+TOKEN=$(npm run --silent auth:token)
+curl -fsS https://vouch.theyve.my.id/handover \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"hotelId":"lumen-sg","morningDate":"2026-05-29"}'
+```
+
+The deployed sample returned 14 items on 29 May and 18 on 30 May 2026.
+Select a row to inspect its original sources.
+
 ## Run with Node.js
 
 Use Node.js 22.13+ with built-in SQLite. From the project root, run the following commands.

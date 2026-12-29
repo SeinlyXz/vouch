@@ -8,7 +8,7 @@ The goal was to make unresolved work easy to find at shift change. The dashboard
 
 I chose a transactional SQLite snapshot per hotel so the dashboard can regenerate a handover without repeatedly sending guest notes to a model. The full-feed endpoint remains stateless so trial requests cannot overwrite that snapshot. A sync replaces all records for one hotel. This assumes complete feeds. Incremental imports would need a deletion policy and an audit trail.
 
-I skipped automated billing, work assignment and write-back to hotel systems. Staff must check the original records before charging a card or changing occupancy. The shared assessment JWT is a demo credential. Production needs individual identities and hotel-scoped access. The work is local. Publishing and remote deployment were deferred.
+I skipped automated billing, work assignment and write-back to hotel systems. Staff must check the original records before charging a card or changing occupancy. The shared assessment JWT is a demo credential. Production needs individual identities and hotel-scoped access. The [public dashboard](https://vouch.theyve.my.id/) reads the Lumen demo snapshot. The [source repository](https://github.com/SeinlyXz/vouch) is private.
 
 ## Following an issue across shifts
 
@@ -45,3 +45,12 @@ The local container build ran the production build and tests. An HTTP smoke test
 1. Build a labeled set of unseen bilingual shifts, including ambiguous years, multiple repairs per paragraph and conflicting resolution updates. Measure missed urgent issues and false closures.
 2. Add a review queue for uncertain matches, preserve corrections and split multi-issue evidence into exact spans.
 3. Add tenant-specific access, secret rotation, import history and monitored backups. Verify recovery on persistent disk before onboarding a hotel.
+
+
+## Deployment verification
+
+The deployed dashboard and authenticated API agreed on both mornings. On 29 May,
+14 items included one newly resolved issue. On 30 May, 18 items included no
+newly resolved issues. Every returned reference had source text. Chromium
+opened the source dialog and navigated between dates. A POST without the demo
+token returned HTTP 401.
