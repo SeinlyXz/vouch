@@ -2,7 +2,7 @@
 
 ## Scope and time
 
-The local implementation session ran approximately 12:04–12:43 WIB on 29 December 2026. This estimate uses workspace timestamps and the local clock. The project scaffold and supplied files predated this session. There was no independent timer for the candidate's full assessment.
+The local implementation session ran approximately 12:04–13:05 WIB on 29 December 2026. This estimate uses workspace timestamps and the local clock. The project scaffold and supplied files predated this session. There was no independent timer for the candidate's full assessment.
 
 The goal was to make unresolved work easy to find at shift change. The dashboard shows urgent actions first, separates carryovers from new work, and links each row to original evidence. The public browser endpoint and protected API share the same reconciliation service. The dashboard exposes only the Lumen demo snapshot and the sources used by visible items. The API can read another imported hotel by ID.
 
