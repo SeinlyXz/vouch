@@ -63,8 +63,9 @@ The command replaces `output/night-logs.json` after successful validation.
 Both files in `data/` are read-only inputs. The checked-in sample was extracted
 in chat and passed through the normalizer. Each prose event uses the local
 shift ending date and a null timestamp. Source text comes directly from the
-referenced Markdown paragraph. Validation checks the format and source references.
-It cannot guarantee summary accuracy, date inference or complete coverage.
+referenced Markdown paragraph. Only the reviewed sample uses translated summaries. Newly extracted records
+display the original paragraph. Classification, date inference and coverage
+can still be wrong. Inspect the evidence and warnings before acting.
 
 ## POST /handover
 
@@ -98,3 +99,30 @@ dates and types, and trimmed prose match. Changed inputs with nonempty prose
 require the configured LLM. Issue matching uses room, type and topic rules.
 Unfamiliar wording can split related updates or group unrelated issues.
 Malformed requests return 400. Generation failures return 502.
+
+## Local container and reviewer checks
+
+The Docker build runs the tests and the production build. The first start
+initializes an empty volume. Later starts apply migrations without replacing
+the existing snapshot.
+
+```sh
+docker build -t lumen-handover:local .
+docker run --rm -d --name lumen-review -p 127.0.0.1:3000:3000 \
+  -v lumen-storage:/app/storage lumen-handover:local
+TOKEN=$(docker exec lumen-review npm run --silent auth:token)
+curl -fsS http://localhost:3000/handover -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' -d '{"hotelId":"lumen-sg","morningDate":"2026-05-29"}'
+```
+
+For browser access, run `docker exec lumen-review npm run --silent auth:token`
+and paste the output at http://localhost:3000. Stop with `docker stop lumen-review`.
+Use `docker exec lumen-review npm run db:sync` to deliberately refresh the sample.
+To enable unseen prose, supply the model environment variables at container
+startup. Keep secrets outside the image.
+
+On 29 May, inspect the resolved corridor leak and its three sources. On 30 May,
+check the four-passport backlog, the proposed damage fee and the unresolved
+room 309 deposit. The original guest message for room 214 remains untrusted.
+
+See [engineering decisions](DECISIONS.md) and [the conversation excerpt](AI-CONVERSATION.md).
