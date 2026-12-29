@@ -3,24 +3,31 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "normalize": "node --env-file-if-exists=.env --import tsx services/normalizer/cli.ts",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:migrate": "node --env-file-if-exists=.env --import tsx services/db/cli.ts migrate",
+    "db:sync": "node --env-file-if-exists=.env --import tsx services/db/cli.ts sync",
+    "auth:token": "node --import tsx -e \"console.log(require('./services/auth/demo.ts').demoToken)\"",
+    "test": "node --import tsx --test services/*/*.test.ts"
   },
   "dependencies": {
+    "jose": "6.2.19",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
+    "@types/node": "22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "tailwindcss": "4.3.3",
+    "tsx": "4.23.16",
     "typescript": "^5"
   },
   "packageManager": "bun@1.4.2",
