@@ -76,3 +76,24 @@ test("failed extraction never returns a successful empty handover", async () => 
     if (key !== undefined) process.env.OPENAI_API_KEY = key;
   }
 });
+
+test("a repaired shower closes only the matching open issue", async () => {
+  const issue = { ...feed.events[1], room: "101", guest: null, description: "Shower broken." };
+  const events = [
+    { ...issue, id: "repair", timestamp: "2026-05-30T01:00:00+08:00", status: "resolved", description: "Shower repaired." },
+    { ...issue, id: "shower" }, { ...issue, id: "window", description: "Window broken." },
+    { ...issue, id: "other", room: "102" },
+  ];
+  const { items } = await generate({ ...empty, events });
+  const repair = items.find(i => i.refs.includes("repair"));
+  assert.equal(repair?.state, "newly_resolved");
+  assert.deepEqual(repair?.refs, ["shower", "repair"]);
+  assert.equal(items.filter(i => i.state === "still_open").length, 2);
+});
+
+test("a contradictory resolution stays open and carries a warning", async () => {
+  const event = { ...feed.events[1], id: "bad", status: "resolved", description: "Shower still not fixed." };
+  const result = await generate({ ...empty, events: [event] });
+  assert.equal(result.items[0]?.state, "still_open");
+  assert.ok(result.warnings.some(w => w.includes("bad")));
+});

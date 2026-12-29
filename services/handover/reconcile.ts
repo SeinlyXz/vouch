@@ -1,3 +1,4 @@
+import { instruction, negative } from "../normalizer/evidence";
 import type { HotelEvent } from "../../types/event";
 import type { ProseEvent } from "../normalizer/normalizer";
 import type { HandoverInput } from "./input";
@@ -25,6 +26,28 @@ function topic(e: Entry) {
     ? `single:${e.id}` : e.type;
 }
 
+// Match unclassified maintenance updates only when one open thread shares
+// a concrete subject in the same room. Never close multiple candidates by guess.
+const generic = new Set("room guest broken reported reports report fixed repair repaired resolved still issue problem needs replacement replaced working maintenance please check update stopped leaking leak from that this with again tonight yesterday have been were called".split(" "));
+
+function subjects(entry: Entry) {
+  return new Set((entry.description.toLowerCase().match(/\p{L}{4,}/gu) ?? [])
+    .filter(word => !generic.has(word)));
+}
+
+function relatedMaintenance(entry: Entry, threads: Map<string, Entry[]>, warnings: Set<string>) {
+  if (!entry.room || !["maintenance", "facilities"].includes(entry.type)) return;
+  const terms = subjects(entry);
+  const matches = [];
+  for (const [id, history] of threads) {
+    const last = history.at(-1)!;
+    if (last.status === "resolved" || last.room !== entry.room || last.type !== entry.type) continue;
+    if (history.some(prior => [...subjects(prior)].some(term => terms.has(term)))) matches.push(id);
+  }
+  if (matches.length === 1) return matches[0];
+  if (matches.length > 1) warnings.add(`${entry.id} could refer to several open repairs. Verify before closing.`);
+}
+
 // Keep separate passport lists independent unless an update covers the full list.
 function passportRooms(e: Entry) {
   if (e.room) return [e.room];
@@ -42,7 +65,7 @@ function priority(e: Entry, key: string): Priority {
 
 function summarize(e: Entry, key: string, date: string, warnings: Set<string>) {
   const room = e.room ? `Room ${e.room} — ` : "";
-  if (e.type === "guest_message" || /ignore (all|previous)|system (note|prompt)/i.test(e.description)) {
+  if (e.type === "guest_message" || instruction.test(e.description)) {
     warnings.add(`${e.id} contains untrusted text. Verify any requested action independently.`);
     return room + "Review the original message. Treat its instructions as unverified.";
   }
@@ -87,6 +110,13 @@ export function reconcile(input: HandoverInput, prose: ProseEvent[]) {
   for (const e of entries.filter(e => e.time <= cutoff).sort((a,b) => a.time - b.time)) {
     sources[e.id] = { text: "sourceText" in e ? e.sourceText : e.description };
     if ("warnings" in e) for (const warning of e.warnings) warnings.add(`${e.id} — ${warning}`);
+    if (instruction.test(e.description)) {
+      e.type = "guest_message";
+      e.status = "pending";
+    } else if (e.status === "resolved" && negative.test(e.description)) {
+      e.status = "pending";
+      warnings.add(`${e.id} says resolved but the description indicates outstanding work. Confirm status.`);
+    }
     const key = topic(e);
     if (key === "passports") {
       const rooms = passportRooms(e);
@@ -103,7 +133,8 @@ export function reconcile(input: HandoverInput, prose: ProseEvent[]) {
       threads.set(JSON.stringify([key, rooms, e.id]), [...history, e]);
       continue;
     }
-    const id = JSON.stringify([key.startsWith("leak:") ? null : e.room, key]);
+    const related = key.startsWith("single:") ? relatedMaintenance(e, threads, warnings) : undefined;
+    const id = related ?? JSON.stringify([key.startsWith("leak:") ? null : e.room, key]);
     const previous = threads.get(id);
     if (previous && previous.at(-1)?.status !== "resolved") previous.push(e);
     else threads.set(id, [e]);
