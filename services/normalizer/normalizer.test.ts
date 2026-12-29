@@ -62,3 +62,25 @@ test("a model cannot use a generated topic as a factual dashboard title", async 
   assert.equal(item.status, "pending");
   assert.ok(item.warnings.length);
 });
+
+test("confirmed Chinese air conditioning repair stays resolved", async () => {
+  const source = "Room 102: 空调已修好。";
+  const [item] = await normalizeNightLogs(feed, "## Morning 2026-05-29\n\n" + source,
+    async () => ({ events: [{ ...event, room: "102", morningDate: "2026-05-29",
+      description: source, status: "resolved" }] }));
+  assert.equal(item.type, "maintenance");
+  assert.equal(item.status, "resolved");
+});
+
+test("room prefixes and Chinese repair notes match an earlier English event", async () => {
+  const { reconcile } = await import("../handover/reconcile");
+  const proseText = "## Morning 2026-05-29\n\nRoom 102: 空调已修好。";
+  const morningDate = "2026-05-29";
+  const rows = await normalizeNightLogs(feed, proseText, async () => ({
+    events: [{ ...event, room: "Room 102", morningDate, status: "resolved" }],
+  }));
+  const events = [{ ...feed.events[1], room: "102", description: "Aircon broken." }];
+  const { items } = reconcile({ hotel: feed.hotel, events, morningDate, proseText }, rows);
+  assert.equal(items.length, 1);
+  assert.equal(items[0].state, "newly_resolved");
+});

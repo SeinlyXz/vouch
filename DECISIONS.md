@@ -30,7 +30,7 @@ The checked-in multilingual extraction was prepared in chat and checked against 
 
 Contradictions such as a resolved status paired with “still not fixed” remain visible. Room 205 needs occupancy verification. The proposed damage charge has no documented photos or approval. A missing room and uncertain relative dates are flagged. An empty feed returns a warning. Invalid requests, storage errors and model failures use separate non-success responses.
 
-These checks are heuristics. A paragraph may cover several issues, a model can omit one, and a completion word may describe a different issue. New multilingual logs may stay in the original language. A year inferred from surrounding records can be wrong. Unknown wording can escape contradiction checks. The LLM path was tested with simulated responses, without a live provider. Repeated live classifications can vary.
+These checks are heuristics. A paragraph may cover several issues, a model can omit one, and a completion word may describe a different issue. New multilingual logs may stay in the original language. A year inferred from surrounding records can be wrong. Unknown wording can escape contradiction checks. The configured DeepSeek model was verified through the API handler using synthetic English and Chinese notes. The private hotel log was not sent to the provider. Repeated live classifications can vary.
 
 ## AI-assisted verification
 

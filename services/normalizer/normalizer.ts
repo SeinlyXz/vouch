@@ -69,7 +69,7 @@ export async function normalizeNightLogs(
     if (/tomorrow|明天/i.test(sourceText)) verified.warnings.push("Confirm the exact date in the original log.");
     if (warnings.length) verified.warnings.push("Review this log for incomplete or conflicting details.");
     return {
-      id: `prose_${index + 1}`, timestamp: null, morningDate, room, guest, sourceText,
+      id: `prose_${index + 1}`, timestamp: null, morningDate, room: room?.replace(/^room\s+(?=\d)/i, "") ?? null, guest, sourceText,
       type: category,
       description: reviewed ? description : sourceText,
       status: reviewed ? status : verified.status,

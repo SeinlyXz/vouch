@@ -8,7 +8,7 @@ Use the shift heading's ending date in local time. Infer missing year from nearb
 event dates. If ambiguous, return null for morningDate. Keep approximate times in
 the description. Never infer a precise timestamp. Use snake_case types, preferring
 the supplied vocabulary. Use exact strings from the paragraph for guest and room
-or null when unknown. Nearby rooms are not affected rooms. Never invent facts.
+or null when unknown. For "Room 101" use "101" as room. Nearby rooms are not affected rooms. Never invent facts.
 Use resolved only for confirmed resolutions, unresolved for ongoing problems,
 pending for uncertain outcomes. Flag incomplete information, contradictions,
 assumptions and ambiguous relative dates in warnings (array of English strings).

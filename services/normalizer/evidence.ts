@@ -32,7 +32,7 @@ export function headingDate(paragraphs: string[], index: number) {
 // Only expose known operational categories. An arbitrary model label becomes
 // a visible dashboard title, so free-form labels must never reach that view.
 const topics = new Map<string, RegExp>([
-  ["maintenance", /maintenance|broken|repair|fix|leak|shower|aircon|safe|维修|保险箱|坏/i],
+  ["maintenance", /maintenance|broken|repair|fix|leak|shower|aircon|safe|维修|修好|空调|保险箱|坏/i],
   ["facilities", /facilit|corridor|leak|drip|走廊|漏水/i],
   ["complaint", /complain|noise|wi-?fi|angry|投诉|噪音/i],
   ["compliance", /immigration|passport|reporting|护照/i],

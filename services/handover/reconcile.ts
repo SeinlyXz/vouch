@@ -19,8 +19,8 @@ function topic(e: Entry) {
   if (!e.room) return `single:${e.id}`;
   if (/no.show/i.test(d) && /disput|cancel/i.test(d)) return "charge_dispute";
   if (/no.show/i.test(d + " " + e.type)) return "no_show";
-  if (/aircon|compressor|air conditioning/i.test(d)) return "aircon";
-  if (/\bsafe\b/i.test(d)) return "safe";
+  if (/aircon|compressor|air conditioning|空调/i.test(d)) return "aircon";
+  if (/\bsafe\b|保险箱/i.test(d)) return "safe";
   if (/deposit/.test(e.type)) return "deposit";
   return ["maintenance", "complaint", "note", "finance_note", "incident"].includes(e.type)
     ? `single:${e.id}` : e.type;
